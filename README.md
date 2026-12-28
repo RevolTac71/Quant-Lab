@@ -1,53 +1,45 @@
-# Quant-Lab
+# Quant Lab
 
-금융 리포트 수집·요약과 투자 데이터 분석을 위한 개인 프로젝트입니다. Streamlit 대시보드에서 시장 브리핑을 확인하고, 별도 페이지에서 포트폴리오 시뮬레이션과 종목 분석을 할 수 있습니다.
+금융시장 리포트와 주식 지표, 포트폴리오 시뮬레이션을 한 곳에서 확인하기 위한 개인 연구용 Streamlit 프로젝트입니다.
 
 ## 주요 기능
 
-- **시장 브리핑**: 검색한 리포트에서 텍스트를 추출하고 Gemini로 요약·종합하여 Supabase에 저장합니다. 한국어·영어 종합 브리핑을 대시보드에 표시하고 구독자에게 이메일을 발송하는 작업이 포함되어 있습니다.
-- **포트폴리오 시뮬레이션**: yfinance 주가와 Supabase 환율 데이터를 활용합니다. 환율 데이터가 없으면 코드에 설정된 고정 환율로 대체하므로 결과를 해석할 때 주의해야 합니다.
-- **종목 분석**: 주가·거래량과 RSI, 이동평균 등 기술 지표를 활용합니다.
-
-자동 수집·요약에는 외부 API와 데이터베이스, 이메일 설정이 필요합니다. 수집 가능 여부 및 결과는 외부 서비스와 데이터 품질에 영향을 받습니다. 분석과 시뮬레이션 결과는 투자 판단의 보조 자료이며 수익을 보장하지 않습니다.
-
-## 구성
-
-| 경로 | 역할 |
+| 기능 | 내용 |
 | --- | --- |
-| `main.py` | Streamlit 메인 화면과 구독 신청·취소 |
-| `pages/` | 포트폴리오 시뮬레이션 및 종목 분석 페이지 |
-| `daily_job.py` | 리포트 검색·추출·요약·저장 및 이메일 발송 |
-| `services/` | 검색, 크롤링, LLM, 데이터베이스, 이메일 서비스 |
-| `config/` | 환경 설정과 요약 프롬프트 |
-| `update_rates.py` | 환율 데이터 갱신 스크립트 |
-| `.github/workflows/` | 정기 실행 워크플로 |
+| [시장 리포트](main.py) | Gemini로 요약해 Supabase에 저장한 금융기관 리포트를 한국어 또는 영어로 표시 |
+| [포트폴리오 분석](pages/MonteCarlo.py) | 원화 환산 자산 가치, 자산 간 상관관계, 몬테카를로 시뮬레이션 |
+| [주식 지표 분석](pages/StockScoring.py) | 가격·거래량·RSI·이동평균 등을 활용한 시각화 |
+| [정기 수집](daily_job.py) | 검색, 문서 수집, LLM 처리, 저장 및 구독자 이메일 발송 작업 |
 
-## 로컬 실행
+## 기술 구성
 
-워크플로에는 Python 3.12가 설정되어 있습니다.
+Python, Streamlit, pandas, NumPy, yfinance, Matplotlib, Supabase, Gemini API
+
+## 구조
+
+```text
+main.py          # 리포트 화면
+pages/           # 포트폴리오 및 주식 분석
+services/        # 수집, LLM, DB, 메일 연동
+daily_job.py     # 정기 리포트 처리 작업
+update_rates.py  # 환율 데이터 갱신
+```
+
+## 실행
 
 ```bash
-git clone https://github.com/RevolTac71/Quant-Lab.git
-cd Quant-Lab
-python -m venv .venv
-# macOS/Linux: source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+pip install -r requirements.txt
 streamlit run main.py
 ```
 
-메인 화면의 데이터 조회에는 Supabase 연결이 필요합니다. `config/settings.py`는 환경변수 또는 `.streamlit/secrets.toml`에서 설정을 읽습니다. 환경변수 이름은 다음과 같습니다.
+Python 3.12를 기준으로 구성했습니다. 데이터 조회에는 Supabase 연결이 필요하며, `config/settings.py`에서 환경변수 또는 `.streamlit/secrets.toml`을 읽습니다.
 
-- Supabase: `SUPABASE_URL`, `SUPABASE_KEY`
-- 검색·요약: `GOOGLE_SEARCH_API_KEY`, `SEARCH_ENGINE_ID`, `GEMINI_API_KEY`
-- 이메일: `GMAIL_USER`, `GMAIL_APP_PWD`
+- DB: `SUPABASE_URL`, `SUPABASE_KEY`
+- 검색 및 요약: `GOOGLE_SEARCH_API_KEY`, `SEARCH_ENGINE_ID`, `GEMINI_API_KEY`
+- 메일: `GMAIL_USER`, `GMAIL_APP_PWD`
 
-`secrets.toml`에서는 각각 `[supabase]`, `[google]`, `[GMAIL]` 아래에 같은 이름의 값을 둡니다. 데이터베이스 테이블 및 접근 권한이 별도로 필요하며, 이 저장소에는 전체 스키마 생성 절차가 문서화되어 있지 않습니다. 실제 키와 구독자 데이터는 커밋하지 마세요.
+정기 작업은 한국 시간 07:30으로 설정되어 있습니다. 현재 실행 상태는 별도 확인이 필요합니다. `daily_job.py`는 실제 데이터 저장 및 이메일 발송을 수행할 수 있으므로 연결 대상과 구독자 데이터를 확인하기 전에는 실행하지 마세요. 전체 DB 스키마 구축 절차는 아직 문서화되어 있지 않습니다.
 
-## 정기 작업
+PDF 텍스트 추출 범위는 앞 10쪽이며, 환율 데이터가 없으면 설정된 고정 환율로 대체합니다. API 키와 인증정보는 커밋하지 마세요.
 
-`.github/workflows/daily_run.yml`은 리포트 작업을 매일 UTC 22:30(한국 시간 다음 날 07:30)에 실행하도록 설정합니다. GitHub Actions의 실행 시간은 지연될 수 있습니다. `python daily_job.py`는 리포트 저장과 이메일 발송을 수행할 수 있으므로, 실행 전 연결 대상과 구독자 데이터를 확인하세요.
-
-## 데이터와 의존성
-
-저장소에는 전체 데이터베이스 스키마 생성 절차가 없으며, `requirements.txt`의 의존성 버전은 고정되어 있지 않습니다. PDF 텍스트 추출은 문서의 앞 10쪽을 대상으로 합니다.
+과거 데이터에 기반한 분석 도구이며, 투자 권유나 수익률 보장을 목적으로 하지 않습니다.
